@@ -1,0 +1,28 @@
+# @package _global_
+# REPRODUCIBILITY CONTROL for the RETNORM refactor.
+#
+# Byte-for-byte the same settings as `e30_vector` -- it inherits everything and
+# overrides ONLY the run name. Its whole job is to answer one question:
+#
+#   did adding ReturnNorm change the DEFAULT path?
+#
+# It must not, because `return_norm` defaults to `batch_std`, which is the
+# original code verbatim. But three things were touched that could plausibly
+# have shifted it without anyone noticing:
+#
+#   * `build_actor_critic_config` now forwards every field via getattr rather
+#     than listing seven by hand
+#   * `ac_trainer.fit_actor_critic` takes lr/grad_clip as None and falls back
+#     to the config
+#   * `BehaviourStepper` does the same
+#
+# All three should be inert. This config exists so that is MEASURED rather than
+# asserted -- and it writes to its own run name so the finished
+# `e30_vector_*` baselines are never overwritten by the check.
+defaults:
+  - /experiment/e30_vector
+  - _self_
+
+run:
+  name: e30r_vector
+  notes: "repro control: e30_vector after the RETNORM refactor, default path"

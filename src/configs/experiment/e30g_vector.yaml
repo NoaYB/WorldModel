@@ -1,0 +1,18 @@
+# @package _global_
+# OSC reward arm G -- e30n_vector + BALANCED REWARD REGRESSION.
+#
+# Same scalar two-hot RewardHead and the same imagined reward as the bar; the
+# only change is the loss: per batch, the rare steps (|r| >= 50: a decoy touch
+# or a cap hit, ~1% of data) and the common ones each carry half the loss mass.
+# Tests whether the scalar head merely under-weights the cliff, or cannot
+# represent it at all.
+defaults:
+  - /experiment/e30n_vector
+  - _self_
+
+run:
+  name: e30g_vector
+  notes: "e30n_vector + rare-step balanced reward regression"
+
+worldmodel:
+  reward_balance: true

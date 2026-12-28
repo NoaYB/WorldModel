@@ -1,0 +1,12 @@
+# @package _global_
+# EXP_0830 arm 1 -- per-node bits only. THE CONTROL.
+# This is the Phase-1 model: one numeric stream, state/reward/cont reconstruction.
+defaults:
+  - /experiment/e30_base
+  - _self_
+run:
+  name: e30_vector
+  notes: "online from scratch, vector only"
+worldmodel:
+  modalities: [vector]
+  recon: {state: 1.0, reward: 1.0, cont: 1.0, text: 0.0, frame: 0.0}

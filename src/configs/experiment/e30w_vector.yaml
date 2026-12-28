@@ -1,0 +1,20 @@
+# @package _global_
+# OSC arm W -- e30n_vector + DreamerV3's TRAJECTORY WEIGHT, nothing else.
+#
+#   weight = cumprod(gamma * cont, 1) / gamma        (agent.py:402)
+#   actor  = mean(weight * -(logp * adv + entropy * ent))
+#   critic = mean(weight * twohot_ce)
+#
+# Before this, an imagined step past a predicted episode end carried the same
+# gradient as a live one (plain .mean()). Applied ALONE on top of the retnorm
+# baseline so its effect on post-crossing variance is attributable to it.
+defaults:
+  - /experiment/e30n_vector
+  - _self_
+
+run:
+  name: e30w_vector
+  notes: "e30n_vector + trajectory weight cumprod(gamma*cont)"
+
+actorcritic:
+  traj_weight: true

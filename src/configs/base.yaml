@@ -1,0 +1,205 @@
+# ============================================================================
+# base.yaml -- DEFAULTS FOR EVERY EXPERIMENT.
+#
+# This file replaces channels/compute/model/paths/render/worldmodel.yaml, which
+# were merged unconditionally and so could not express "which experiment is
+# this". One experiment = one file under experiment/, composed on top of this.
+#
+#   bash scripts/run.sh train -c p1_vlm4b train.epochs=5
+#
+# Precedence: dataclass default < base.yaml < experiment yaml < env < key=value
+#
+# The dataclasses in src/config/schema.py are the SCHEMA: an unknown key or a
+# wrong type RAISES here rather than being silently ignored.
+#
+# Rollout sweeps live in runs/ and are NOT settings -- they are lists of
+# simulations. An experiment points at one via `rollout.sweep`.
+# ============================================================================
+
+run:
+  name: base
+  notes: ''
+paths:
+  data_dir: data
+  ckpt_dir: checkpoints
+  hf_home: ~/.cache/huggingface
+  results_dir: results
+  # Filename under {data_dir}/phase1/. texts.jsonl is the original per-host
+  # listing; texts_brief.jsonl is the grouped rendering (2.49x fewer tokens,
+  # max 236, same information). Both are keyed 1:1 to arrays.npz.
+  texts: texts.jsonl
+compute:
+  gpus: "0"
+  seed: 1337
+  device: null
+  amp: true
+  num_workers: 4
+  pin_memory: true
+  alloc_conf: expandable_segments:True
+  cyberwheel_python: '3.10'
+  modeling_python: '3.12'
+  torch_index: cu126
+channels:
+  input:
+  - observed
+  - structural
+  target:
+  - 'true'
+model:
+  arch: text
+  dim: 256
+  depth: 12
+  decoder_depth: 4
+  readout_depth: 2
+  n_head: 8
+  n_kv_head: 2
+  max_len: 512
+  field_mode: joint
+  vocab_size: 4000
+  dropout: 0.0
+train:
+  epochs: 100
+  max_steps: 0
+  batch_size: 32
+  lr: 0.0003
+  weight_decay: 0.0001
+  warmup_frac: 0.05
+  grad_clip: 1.0
+  change_weight: 5.0
+  select_metric: changed_field_accuracy
+  early_stop_patience: 0
+  scheduled_sampling: 0.0
+vlm:
+  model: Qwen/Qwen3-VL-4B-Instruct
+  batch_size: 8
+  max_len: 512
+  modality: text
+  dtype: bfloat16
+  device_map: ''
+  chunk: 64
+data:
+  sweep: src/configs/runs/phase0.yaml
+  split_fracs:
+  - 0.7
+  - 0.15
+  - 0.15
+  # episode | run | family. Only `family` holds an ATTACKER out; `run` is a
+  # random run split and puts every strategy on both sides.
+  split_by: episode
+  include_static_targets: false
+  # The zero-shot sweep, split_by=family only. Empty/null here reproduces the
+  # original BFS-only G4. Family names are Cyberwheel red strategies read from
+  # each run's run_config.json -- see data/sequences.load_families.
+  heldout_families: []
+  train_families: null
+  train_episode_budget: null
+  exclude_runs: []
+rollout:
+  sweep: src/configs/runs/phase0.yaml
+render:
+  frames: capped
+  max_frames: 60
+worldmodel:
+  modalities:
+  - vector
+  dim: 256
+  fusion_depth: 2
+  n_head: 8
+  deter_dim: 512
+  n_groups: 32
+  n_classes: 32
+  rssm_hidden: 512
+  unimix: 0.01
+  free_nats: 1.0
+  beta_dyn: 0.5
+  beta_rep: 0.1
+  # Dynamics core: gru (DreamerV3, default) | tssm (EMERALD causal transformer).
+  dynamics: gru
+  tssm_layers: 4
+  tssm_context: 64
+  # K-token latent: query tokens from the fusion pool, each with its own groups. 1 = one vector.
+  latent_tokens: 1
+  n_fields: 5
+  gnn_layers: 2
+  gnn_heads: 4
+  gnn_conv: gat
+  n_bits: 4
+  cached_dim: 384
+  frame_h: 192
+  frame_w: 256
+  # FrameHead decoder width. 0 = the old naive Linear (38.2M params); 128 = 3.79M.
+  frame_bottleneck: 0
+  # Reconstruction channels -> loss weight. 0 disables the head entirely.
+  # These defaults reproduce the pre-registry behaviour exactly (state+reward+cont,
+  # no frame, no text), so `-c base` is unchanged.
+  recon:
+    state: 1.0
+    reward: 1.0
+    cont: 1.0
+    text: 0.0
+    frame: 0.0
+  # TextHead. text_samples is the cost knob: how many timesteps per window get
+  # scored by the frozen SLM. All of them is a full LLM training step.
+  text_prefix: 8
+  text_max_len: 256
+  text_samples: 0
+  text_chunk: 16
+  # 0 = no bottleneck. Non-zero shrinks the head for capacity-matched arms.
+  text_bottleneck: 0
+  text_grad_checkpoint: true
+  # DEPRECATED, kept so every existing resolved_config.yaml still loads. A False
+  # here zeroes the matching `recon` weight; see models/worldmodel._recon_weights.
+  predict_frame: null
+  predict_reward: null
+  predict_continue: null
+  change_weight: 5.0
+  # Reward events (OSC reward-head arms). recon.events: 0 -> no EventHead.
+  #   event_weights    the env's reward magnitudes per event (touch, cap order)
+  #   reward_balance   rare-step balancing in the scalar reward loss (arm G)
+  #   reward_residual  scalar head regresses r - sum w_e * event_e (arm H)
+  event_weights:
+    touch: 100.0
+    cap: -5000.0
+  reward_balance: false
+  reward_residual: false
+  seq_len: 16
+actorcritic:
+  hidden: 512
+  depth: 2
+  horizon: 15
+  gamma: 0.997
+  lam: 0.95
+  entropy: 0.0003
+  # Advantage scaling. DEFAULT IS THE HISTORICAL PATH -- do not change here, set
+  # it per experiment, or every prior result stops reproducing.
+  #   batch_std       per-batch z-score (what every run so far used)
+  #   percentile_ema  DreamerV3 retnorm: persistent 5/95 range, floor 1.0
+  #   none            raw ret - value
+  return_norm: batch_std
+  retnorm_rate: 0.01
+  retnorm_limit: 1.0
+  # Actor/critic optimisation. These were hardcoded in the two trainers and
+  # unreachable: train.lr and train.grad_clip configure the WORLD MODEL only.
+  # 100.0 on a 512-wide 2-layer MLP is effectively no clipping.
+  lr: 0.00003
+  grad_clip: 100.0
+  # The rest of the DreamerV3 actor-critic port. DEFAULTS ARE THE HISTORICAL
+  # PATH -- set them per experiment (e30w/e30s/e30f), never here.
+  #   traj_weight   cumprod(gamma*cont) weight on actor+critic loss (DreamerV3: on)
+  #   slowreg       critic pulled toward its slow copy (DreamerV3: 1.0)
+  #   slow_target   bootstrap from the slow critic (DreamerV3: false)
+  traj_weight: false
+  slowreg: 0.0
+  slow_target: true
+  # Actor/critic lr schedule (online loop). Historical path: constant from step 0.
+  #   lr_warmup    steps of linear ramp 0 -> lr (DreamerV3: 1000)
+  #   lr_schedule  const | linear | cosine (decay to 0.1x lr; DreamerV3 default const)
+  #   lr_anneal    steps the decay spans; 0 = the whole run
+  lr_warmup: 0
+  lr_schedule: const
+  lr_anneal: 0
+  # Reward the actor optimises in imagination: scalar | events | hybrid.
+  imagined_reward: scalar
+  critic_ema: 0.98
+  n_actions: 0
+  epochs: 30

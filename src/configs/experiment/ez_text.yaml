@@ -1,0 +1,20 @@
+# @package _global_
+# FINAL recipe, text arm (vector + frozen 3B SLM encoder, text target 0.3).
+# Same three keys on top of e30n_text. ~69 h per 1,050-episode cell (measured
+# on e30n_text_BFSServerDowntime), so the final grid runs it on the 4 scoreable
+# attackers with one seed.
+defaults:
+  - /experiment/e30n_text
+  - _self_
+
+run:
+  name: ez_text
+  notes: "FINAL recipe: e30n_text + reward_balance + cosine lr decay + lr warmup 1000"
+
+worldmodel:
+  reward_balance: true
+
+actorcritic:
+  lr_schedule: cosine
+  lr_anneal: 0
+  lr_warmup: 1000

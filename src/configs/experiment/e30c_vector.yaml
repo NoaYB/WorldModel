@@ -1,0 +1,18 @@
+# @package _global_
+# OSC arm C -- e30n_vector + a TIGHTER ACTOR/CRITIC GRAD CLIP, nothing else.
+#
+# 100.0 on a 512-wide 2-layer MLP is effectively no clip. 10.0 is a global-norm
+# clip on BOTH the actor and the critic (they share `actorcritic.grad_clip`).
+# NOT a DreamerV3 stock value: the reference uses adaptive gradient clipping
+# (agc 0.3) inside one optimiser over every module, which has no direct
+# torch equivalent here. Report this as "tighter clip", never as "stock".
+defaults:
+  - /experiment/e30n_vector
+  - _self_
+
+run:
+  name: e30c_vector
+  notes: "e30n_vector + actor/critic grad_clip 10.0 (global norm)"
+
+actorcritic:
+  grad_clip: 10.0

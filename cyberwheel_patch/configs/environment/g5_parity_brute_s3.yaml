@@ -1,0 +1,105 @@
+# AUTO-DERIVED from g5_parity.yaml for EXP_0830.
+# Attacker: BruteForce. Detector: perfect_detector.yaml -- matched to the phase1 run_id
+# this column is scored against, so PPO and the world model face the
+# same sensor. NEVER pass --anneal-lr: the YAML value is the string
+# `cosine_restarts` and the bool CLI flag hits a dead branch.
+# AUTHORED BY THE CyberWorld PROJECT -- not upstream Cyberwheel.
+#
+# Trains Cyberwheel's own PPO blue agent in the SAME environment our world-model
+# trajectories came from, so the two returns are comparable. That is the entire
+# point: gate G5 compares a policy learned inside our world model against one
+# learned in the real simulator, and a comparison across two different
+# environments measures nothing.
+#
+# Copied WHOLESALE from art_agent_vs_rl_blue.yaml rather than trimmed to the
+# deltas, because nothing validates this file: yaml_config.py is 18 lines and
+# does `self.__dict__.update(...)`. Unknown keys are ignored, but MISSING keys
+# surface much later as an AttributeError mid-training. A full copy cannot omit
+# something by accident.
+#
+# DELTAS vs art_agent_vs_rl_blue.yaml -- five, all marked [PARITY] or [BUDGET]:
+#   network_config   list -> single 15-host  (the list trains on a MIX)
+#   num_steps        100  -> 50              (matches our rollouts)
+#   agents.red       art_agent -> art_agent_parity  (leader: random_server)
+#   total_timesteps  1e9  -> 3.2e6           (1e9 is a months-long CPU run)
+#   eval_episodes    5    -> 20              (5 is far too noisy)
+#
+# Everything else already matched our env_factory.RunConfig defaults exactly:
+# valid_targets, max_decoys, network_size_compatibility, host_config, the
+# detector, and both reward functions.
+
+# Training Parameters
+experiment_name: G5_PARITY_BRUTE_S3
+seed: 3 # The seed to use for the experiment
+deterministic: false # Whether or not the training is deterministic
+device: cpu # Which device to train on
+async_env: true # Whether to run the environments in parallel
+# [BUDGET] Upstream ships 1000000000. At parity num_steps=50 the batch is
+# 128*50 = 6400, so 1e9 would be 156,250 updates -- months on CPU. 3.2e6 is 500
+# updates. Scale this to the SPS you measure on the smoke run; if you cut it
+# further, say so in RESULTS, because beating an undertrained PPO proves little.
+total_timesteps: 3200000
+# num_saves controls checkpointing AND evaluation -- they are inseparable
+# (rl_trainer.py:313). It also sets the cosine-restart period T_0
+# (rl_handler.py:35), so changing it changes the LR schedule.
+num_saves: 25
+num_envs: 128 # Number of game environments to run at once (parallel if async_env == true)
+num_steps: 50 # [PARITY] our rollouts are 50 steps; upstream ships 100
+# [PARITY] 5 is far too noisy: red re-randomises entry host and leader every
+# reset (art_agent.py:394-401), and 20 matches our own episode count.
+eval_episodes: 20
+debug_mode: false
+
+# Environment Parameters
+environment: CyberwheelRL # Environment class to use
+# [PARITY] Upstream ships a LIST of [15-host, 25-host]. A list makes the trainer
+# pick a random network per episode (rl_trainer.py:194-216) and emit one scalar
+# per network -- the resulting policy is trained on a mix and is not our env.
+network_config: 15-host-network.yaml
+host_config: host_defs_services.yaml # Host configuration filename in config/host_definitions
+decoy_config: decoy_hosts.yaml # dead key on the train path; kept for fidelity
+
+agents:
+  blue: rl_blue_agent.yaml
+  # [PARITY] pins leader: random_server. This CANNOT be set from the CLI --
+  # --red-agent is silently dropped for configs using the `agents:` dict.
+  red: art_agent_parity_brute.yaml
+
+
+valid_targets: servers
+reward_function: RLReward # The reward function
+blue_reward_function: reward_red_delay
+red_reward_function: reward_decoy_hits
+detector_config: perfect_detector.yaml # Detector configuration filename in config/detector
+network_size_compatibility: small
+max_decoys: 5
+
+# RL Parameters
+env_id: cyberwheel # Environment ID
+#learning_rate: 2.5e-4 # Learning rate value of the optimizer
+actor_lr: 2.5e-4
+critic_lr: 2.5e-4
+# DO NOT pass --anneal-lr on the command line. This is the STRING
+# 'cosine_restarts'; the CLI flag is a bool, and True falls into a dead
+# linear-anneal branch that raises AttributeError twice over
+# (rl_handler.py:201-204 reads args.learning_rate, commented out above, and
+# self.optimizer, which does not exist).
+anneal_lr: cosine_restarts # Whether or not to anneal the learning rate for policy and value networks
+min_lr: 1e-5 # floor LR for both
+restart_Tmult: 1 # next cycle = 200k, then 400k, …
+gamma: 0.995 # The discount factor (gamma value)
+gae_lambda: 0.95 # Lambda for the general advantage estimation
+num_minibatches: 4 # Number of minibatches
+update_epochs: 4 # Number of epochs to update the policy
+norm_adv: true # Whether or not to normalize advantages
+clip_coef: 0.3 # Surrogate clipping coefficient
+clip_vloss: true # Whether to use clipped loss for the value function
+ent_coef: 0.02 # Coefficient of entropy
+vf_coef: 0.5 # Coefficient of the value function
+max_grad_norm: 0.5 # The maximum norm for the gradient clipping
+target_kl: null # The target KL Divergence Threshold
+
+# Weights & Biases Parameters (optional)
+track:
+wandb_project_name: # The W&B project name if tracking
+wandb_entity: # The W&B entity if tracking

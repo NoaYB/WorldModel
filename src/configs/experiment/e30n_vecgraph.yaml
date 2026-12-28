@@ -1,0 +1,24 @@
+# @package _global_
+# RETNORM arm -- e30_vecgraph with DreamerV3's percentile return normalisation.
+#
+# IDENTICAL to e30_vecgraph except how the advantage is scaled:
+#   before  adv = (adv - adv.mean()) / (adv.std() + 1e-8)    per-BATCH
+#   after   adv = (ret - value) / max(1.0, EMA(p95) - EMA(p5))
+#
+# Same modalities, recon weights, RSSM dims, batch size and seed, so a
+# cell-for-cell comparison against e30_vecgraph isolates exactly one variable.
+defaults:
+  - /experiment/e30_vecgraph
+  - _self_
+
+run:
+  name: e30n_vecgraph
+  notes: "e30_vecgraph + DreamerV3 percentile return normalisation"
+
+actorcritic:
+  return_norm: percentile_ema
+  retnorm_rate: 0.01
+  retnorm_limit: 1.0
+  # grad_clip LEFT AT THE DEFAULT (100.0) on purpose. It is the second suspect
+  # for the instability, but changing two things at once would make the
+  # comparison uninterpretable.

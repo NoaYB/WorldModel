@@ -1,0 +1,56 @@
+# @package _global_
+# EXP_0830 shared base -- ONLINE FROM SCRATCH, DreamerV3-style.
+#
+# WHY THIS EXPERIMENT EXISTS. Every prior result compared a WARM-STARTED world
+# model (5,795 offline episodes) against a FROM-SCRATCH PPO and reported the
+# ratio as sample efficiency. That is not a like-for-like comparison and it is
+# the first thing a reviewer attacks. Here both sides start from zero.
+#
+# THE DISCIPLINE: one configuration for every attacker. DreamerV3's headline
+# claim is that a single setting works across wildly different domains. Nothing
+# below may be tuned per-attacker -- not the entropy, not the lr, not the replay
+# ratio. If a cell fails, that is the finding.
+defaults:
+  - /base
+  - _self_
+
+paths:
+  texts: texts_brief.jsonl
+
+rollout:
+  sweep: src/configs/runs/phase1.yaml
+data:
+  sweep: src/configs/runs/phase1.yaml
+
+worldmodel:
+  # IDENTICAL RSSM ACROSS ALL FIVE ARMS. RECON3 ran `state` at batch 16 and
+  # `text` at batch 4, so its arm differences were confounded by optimisation.
+  dim: 512
+  deter_dim: 1024
+  rssm_hidden: 1024
+  # DreamerV3 uses a batch length of 64. Our episodes are 50 steps, so a 64-step
+  # chunk would be mostly padding -- this is an environment constraint, not a
+  # design choice. 16 also keeps every prior run comparable.
+  seq_len: 16
+  text_max_len: 256
+  # Keep `to_prefix` from dominating the parameter count: a bare
+  # Linear(2048 -> 8*2048) is 33.6M on its own, which would confound "text
+  # helped" with "the model got bigger". Bottlenecked, the text arms stay within
+  # ~2x of the vector arm.
+  text_bottleneck: 256
+  text_samples: 32
+  frame_bottleneck: 512
+
+vlm:
+  # SAME SLM as RECON3, pinned rather than inherited from base.yaml (which is
+  # Qwen3-VL-4B). The brief-rendering token statistics -- max 236 tokens, which
+  # is what makes text_max_len 256 safe -- were measured with THIS tokenizer.
+  # Inheriting a different one would silently change the truncation point.
+  model: Qwen/Qwen2.5-3B-Instruct
+  chunk: 8
+  device_map: auto
+  max_len: 256
+
+train:
+  # Uniform across arms. Never override this per-arm.
+  batch_size: 16

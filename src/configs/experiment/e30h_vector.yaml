@@ -1,0 +1,30 @@
+# @package _global_
+# OSC reward arm H -- e30n_vector + HYBRID reward imagination.
+#
+# Events for the spikes, regression for the remainder:
+#
+#   r_hat = 100 * P(touch) + (-5000) * P(cap) + g(feat)
+#
+# where the scalar RewardHead g regresses r - sum_e w_e * event_e (here the
+# -1 remove_decoy cost, otherwise 0) instead of the raw reward. Each head gets
+# the part of the reward it is good at.
+defaults:
+  - /experiment/e30n_vector
+  - _self_
+
+run:
+  name: e30h_vector
+  notes: "e30n_vector + EventHead + residual RewardHead; imagined reward = hybrid"
+
+worldmodel:
+  recon:
+    state: 1.0
+    reward: 1.0
+    cont: 1.0
+    text: 0.0
+    frame: 0.0
+    events: 1.0
+  reward_residual: true
+
+actorcritic:
+  imagined_reward: hybrid

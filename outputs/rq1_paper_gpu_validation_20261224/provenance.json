@@ -1,0 +1,43 @@
+{
+  "git_head": "132fd585c88311ce7e6818207cead2c465161d83",
+  "git_dirty": true,
+  "python": "3.13.9",
+  "torch": "2.9.1+cu128",
+  "numpy": "2.5.5",
+  "source_sha256": {
+    "outputs/rq1_paper_gpu_validation_20261224/source_snapshot.tar.gz": "9f2eed9e722482cf191fe80845386590064f56cd7625bf58ff3fa8cb038ed794",
+    "src/red_world_model/paper_gpu_validation.py": "f3afb189bd8a46b20e527af6247ae099906f2331e3b1fee175665f7e57492a93",
+    "src/red_world_model/analyze_paper_gpu_validation.py": "f88f132ed4240bd186f372dbcd66b163bf1a8175641e7448fda75d09f949302f",
+    "docs/RQ1_PAPER_GPU_VALIDATION_PROTOCOL_HE.md": "8164b1c0e426b353f94fba6df7cfc852e1efd24c80ae9e5cbd86adf15c959f31"
+  },
+  "results_sha256": {
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_80101_3000.pt": "d09e473da324876c0cf5939c32b64153beec7c673ad8aa2ae3b072f35d5781cf",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_80101_4000.pt": "82f346fe8ed7d496a04642463d394a04d75ef37da0fcc1a818937b9d7442bbde",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_80101_5000.pt": "6e389fd88b8dd0a9b3f97c585aa27fe288eb4cf370987ce3377661a01fdf33d4",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_81101_3000.pt": "f767626d7a7e9e3989b975be0806cd06ea688c027164b444c3bb48d91e2eb48c",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_81101_4000.pt": "1a3ff909970abf577ab93ab4fd2c9d0d035176ed0dc392af006fbcc13c4c66c9",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_81101_5000.pt": "f461bb69f6e35ebfbaa36656e793229d1fe1fc992088f940bb360deb3cafc7b6",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_82101_3000.pt": "c50aa84f08ae861e3d5fb0a93b7c9de03db7baa9fb829180b6e049ef9d6344bc",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_82101_4000.pt": "d040a287bc8e753ff333828b20d586212dcda96e39aaa547c1d5b165f6fe2d23",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_82101_5000.pt": "c638e36bb2ec37704dd694d0e394caa06a4725b10a1f0c90da9a265c1db6f0a8",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_83101_3000.pt": "2fcd9febcbf29d5ae4860b957d86d9c64caf44ef7ecfe8c70e7c6b5566a87582",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_83101_4000.pt": "f8d4df3a5680147fb5f932e2470b72548ca8909a72efb1fb60774d6bc3e4034f",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_83101_5000.pt": "567c02b3a02aff2091ce056387fd25a2b6c144af967ca437ae12bcd71f11ccb8",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_84101_3000.pt": "6a04bd1210cba6fb19748c477621bab41742b125d8ccb8e469002f4ed20e9071",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_84101_4000.pt": "cafcd699146f375de116d030a3d1eb348ad2e0dac16bc44ee5406694370b3866",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_84101_5000.pt": "963ffc8eb4740113998db33c9387105fbfe11b7888f48d0873ed8a0bdb7be134",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_85101_3000.pt": "72ee198d06a7263989f5d7f9dd5ef67475ce082c0f18dd252931b27c50b384cc",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_85101_4000.pt": "3a5b6821762572bf8acf70ce82c277fe8bd2be78523a030c55c3e46a881d50e5",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_85101_5000.pt": "0023635263e5e6109620c901ce6f90eeb0f92c7dcb99eb25f93117db79f8949c",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_86101_3000.pt": "5a3de378639b005ffd3dd1a90810989468bb01c29f3e78118579d1d2adde6aaf",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_86101_4000.pt": "39138497c58caa948a067dd3c5a091c92a15de482e05932ea5373d768935f962",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_86101_5000.pt": "d8b4bcdf15939aebe4295a583b104d03bbef3380505168673f7c66f577d91ffc",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_87101_3000.pt": "06a11a96ddc3a0a23d99abf832263df514f9141772a525b905914f7a4df83a04",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_87101_4000.pt": "b0b7f074911f99bf41dd1c720fd8c73b683fd133c0c99f31700150d65a0f815a",
+    "outputs/rq1_paper_gpu_validation_20261224/world_model_87101_5000.pt": "350cd0a8832c43ff2b6bb712852a7fde0b0f04ad852c0aa88f3d484fa4577799",
+    "outputs/rq1_paper_gpu_validation_20261224/report.json": "4540c19aac8c42c815ceb5af1db4a5332e8e37616fa74e2cd32efccee996ee54",
+    "outputs/rq1_paper_gpu_validation_20261224/analysis.json": "f66c7b3b52b9b07262b93e2bdc0d70c13319915bf412ff03deb6c7bd75931cfc"
+  },
+  "checkpoint_count": 24,
+  "evaluation_episode_count": 4800
+}

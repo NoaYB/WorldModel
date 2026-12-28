@@ -1,0 +1,25 @@
+# @package _global_
+# OSC arm F -- THE COMPLETE DreamerV3 ACTOR-CRITIC PORT AT STOCK VALUES.
+#
+#   retnorm        percentile_ema, limit 1.0        (inherited from e30n)
+#   traj_weight    cumprod(gamma * cont)
+#   slowreg        1.0
+#   slow_target    false  -- DreamerV3 `slowtar: False`: bootstrap from the
+#                  ONLINE critic and let slowreg do the anchoring
+#
+# grad_clip is deliberately NOT changed here: 100.0 is what every arm ran and
+# DreamerV3's agc has no stock global-norm equivalent. e30c tests the clip alone.
+# If THIS arm still oscillates on 3 seeds, the recipe is complete and the
+# finding is about the reward (+100 vs a -5000 cliff), not the optimiser.
+defaults:
+  - /experiment/e30n_vector
+  - _self_
+
+run:
+  name: e30f_vector
+  notes: "e30n_vector + traj_weight + slowreg 1.0 + slow_target false (full DreamerV3 recipe)"
+
+actorcritic:
+  traj_weight: true
+  slowreg: 1.0
+  slow_target: false

@@ -1,0 +1,19 @@
+# @package _global_
+# FINAL recipe, all-modalities arm (vector + SLM text, text 0.3 + frame 20.0
+# targets). Same three keys on top of e30n_all. ~67 h per cell; 4 scoreable
+# attackers, one seed, in the final grid.
+defaults:
+  - /experiment/e30n_all
+  - _self_
+
+run:
+  name: ez_all
+  notes: "FINAL recipe: e30n_all + reward_balance + cosine lr decay + lr warmup 1000"
+
+worldmodel:
+  reward_balance: true
+
+actorcritic:
+  lr_schedule: cosine
+  lr_anneal: 0
+  lr_warmup: 1000

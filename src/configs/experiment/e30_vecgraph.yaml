@@ -1,0 +1,12 @@
+# @package _global_
+# EXP_0830 arm 3 -- vector + graph. First arm with a REAL cross-attention path;
+# with one stream CrossModalFusion degenerates to self-attention plus pooling.
+defaults:
+  - /experiment/e30_base
+  - _self_
+run:
+  name: e30_vecgraph
+  notes: "online from scratch, vector + graph"
+worldmodel:
+  modalities: [vector, graph]
+  recon: {state: 1.0, reward: 1.0, cont: 1.0, text: 0.0, frame: 0.0}

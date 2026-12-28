@@ -1,0 +1,14 @@
+# @package _global_
+# EXP_0830 arm 2 -- GNN over the host graph, same 5 fields.
+# Reads the SAME [N,5] array as `vector`; the only difference is message passing
+# over the 137 undirected edges. MODALITY_GRID already falsified the edge
+# hypothesis offline; this re-tests it in the online-from-scratch regime.
+defaults:
+  - /experiment/e30_base
+  - _self_
+run:
+  name: e30_graph
+  notes: "online from scratch, graph only"
+worldmodel:
+  modalities: [graph]
+  recon: {state: 1.0, reward: 1.0, cont: 1.0, text: 0.0, frame: 0.0}

@@ -1,0 +1,17 @@
+# @package _global_
+# OSC arm U -- e30n_vector + actor/critic LR WARMUP, nothing else.
+#
+# DreamerV3 ramps its one optimiser linearly from 0 over the first 1000 steps
+# (configs.yaml: opt.warmup 1000). Our actor and critic started at full lr from
+# step 0 on a randomly initialised world model. Stock value, so finishing the
+# port rather than tuning.
+defaults:
+  - /experiment/e30n_vector
+  - _self_
+
+run:
+  name: e30u_vector
+  notes: "e30n_vector + actor/critic lr warmup 1000 steps (DreamerV3 stock)"
+
+actorcritic:
+  lr_warmup: 1000

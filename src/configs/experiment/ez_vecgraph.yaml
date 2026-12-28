@@ -1,0 +1,17 @@
+# @package _global_
+# FINAL recipe, vector+graph fusion arm. Same three keys on top of e30n_vecgraph.
+defaults:
+  - /experiment/e30n_vecgraph
+  - _self_
+
+run:
+  name: ez_vecgraph
+  notes: "FINAL recipe: e30n_vecgraph + reward_balance + cosine lr decay + lr warmup 1000"
+
+worldmodel:
+  reward_balance: true
+
+actorcritic:
+  lr_schedule: cosine
+  lr_anneal: 0
+  lr_warmup: 1000

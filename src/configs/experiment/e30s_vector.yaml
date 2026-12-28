@@ -1,0 +1,19 @@
+# @package _global_
+# OSC arm S -- e30n_vector + DreamerV3's SLOWREG, nothing else.
+#
+#   critic = twohot_ce(ret) + 1.0 * twohot_ce(slow_critic.pred())   (agent.py:420-422)
+#
+# The EMA target already existed, but nothing pulled the online critic back
+# toward it between target updates. The bootstrap still comes from the slow
+# critic here (slow_target stays true) so this arm changes exactly one thing;
+# the stock pairing with `slow_target: false` is e30f_vector.
+defaults:
+  - /experiment/e30n_vector
+  - _self_
+
+run:
+  name: e30s_vector
+  notes: "e30n_vector + slowreg 1.0 (DreamerV3 default)"
+
+actorcritic:
+  slowreg: 1.0

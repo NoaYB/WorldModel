@@ -1,0 +1,12 @@
+# @package _global_
+# EXP_0830 arm 5 -- all three reconstruction channels on one latent.
+# The frame is a reconstruction TARGET only, never an encoder input.
+defaults:
+  - /experiment/e30_base
+  - _self_
+run:
+  name: e30_all
+  notes: "online from scratch, vector + text + frame"
+worldmodel:
+  modalities: [vector, vlm]
+  recon: {state: 1.0, reward: 1.0, cont: 1.0, text: 0.3, frame: 20.0}

@@ -1,0 +1,285 @@
+# SCALE sweep -- the same seven attackers on 25-, 50- and 100-host networks.
+#
+# One run per (N, attacker), run_id `sc<N>_<Attacker>` with the attacker spelled
+# exactly as the results columns, so scripts/scale.sh maps cells to run ids
+# without a lookup table. The 15-host column is NOT here: it is the finished
+# e30n_* grid on src/configs/runs/phase1.yaml, which these entries copy
+# field-for-field (red_strategy / detector / blue_policy / red_agent_class).
+#
+# WHAT SCALES WITH N, AND WHY:
+#   num_steps      50 * N/15, to 5   red's killchain is per-host, so 50 steps
+#                                     covers ~all of 15 hosts and ~10% of 100
+#   max_decoys     round(N/3)         same decoy density as 5 in 15
+#   slots_per_zone = max_decoys       the adapter can never drop a decoy
+#   control_k      max_decoys - 2     deploy_then_stop keeps the same margin
+#                                     below the -5000 cliff as k=3 at 5
+#
+# FRESH SEEDS: phase0 used 1000-9599, phase1 100000-199999. This file starts at
+# 300000 with 10000 spacing.
+#
+# `num_episodes` is only read by the control / PPO scoring passes (and
+# `--episodes 30` overrides it there); the online loop ignores it.
+
+defaults:
+  num_episodes: 30
+  valid_targets: servers
+  target_channels: ["true"]
+
+runs:
+  # ======================= N = 25  (3 subnets, 7 actions) ===================
+  - run_id: sc25_ServerDowntime
+    seed: 300000
+    network_config: 25-host-network.yaml
+    num_steps: 85
+    max_decoys: 8
+    slots_per_zone: 8
+    control_k: 6
+    strategy_family: other
+    red_strategy: ServerDowntime
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  - run_id: sc25_BFSServerDowntime
+    seed: 310000
+    network_config: 25-host-network.yaml
+    num_steps: 85
+    max_decoys: 8
+    slots_per_zone: 8
+    control_k: 6
+    strategy_family: bfs
+    red_strategy: BFSServerDowntime
+    detector_config: perfect_detector.yaml
+    blue_policy: late_decoy
+
+  - run_id: sc25_Exfiltration
+    seed: 320000
+    network_config: 25-host-network.yaml
+    num_steps: 85
+    max_decoys: 8
+    slots_per_zone: 8
+    control_k: 6
+    strategy_family: other
+    red_strategy: Exfiltration
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  - run_id: sc25_BFSExfiltration
+    seed: 330000
+    network_config: 25-host-network.yaml
+    num_steps: 85
+    max_decoys: 8
+    slots_per_zone: 8
+    control_k: 6
+    strategy_family: bfs
+    red_strategy: BFSExfiltration
+    detector_config: decoy_detector.yaml
+    blue_policy: decoy_heavy
+
+  - run_id: sc25_DFSImpact
+    seed: 340000
+    network_config: 25-host-network.yaml
+    num_steps: 85
+    max_decoys: 8
+    slots_per_zone: 8
+    control_k: 6
+    strategy_family: dfs
+    red_strategy: DFSImpact
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  - run_id: sc25_BruteForce
+    seed: 350000
+    network_config: 25-host-network.yaml
+    num_steps: 85
+    max_decoys: 8
+    slots_per_zone: 8
+    control_k: 6
+    strategy_family: other
+    red_strategy: BruteForce
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  - run_id: sc25_Inactive
+    seed: 360000
+    network_config: 25-host-network.yaml
+    num_steps: 85
+    max_decoys: 8
+    slots_per_zone: 8
+    control_k: 6
+    strategy_family: other
+    red_agent_class: InactiveRedAgent
+    red_strategy: ServerDowntime      # unused, still required by from_yaml
+    detector_config: perfect_detector.yaml
+    blue_policy: inactive
+
+  # ======================= N = 50  (5 subnets, 11 actions) ==================
+  - run_id: sc50_ServerDowntime
+    seed: 370000
+    network_config: 50-host-network.yaml
+    num_steps: 170
+    max_decoys: 17
+    slots_per_zone: 17
+    control_k: 15
+    strategy_family: other
+    red_strategy: ServerDowntime
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  - run_id: sc50_BFSServerDowntime
+    seed: 380000
+    network_config: 50-host-network.yaml
+    num_steps: 170
+    max_decoys: 17
+    slots_per_zone: 17
+    control_k: 15
+    strategy_family: bfs
+    red_strategy: BFSServerDowntime
+    detector_config: perfect_detector.yaml
+    blue_policy: late_decoy
+
+  - run_id: sc50_Exfiltration
+    seed: 390000
+    network_config: 50-host-network.yaml
+    num_steps: 170
+    max_decoys: 17
+    slots_per_zone: 17
+    control_k: 15
+    strategy_family: other
+    red_strategy: Exfiltration
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  - run_id: sc50_BFSExfiltration
+    seed: 400000
+    network_config: 50-host-network.yaml
+    num_steps: 170
+    max_decoys: 17
+    slots_per_zone: 17
+    control_k: 15
+    strategy_family: bfs
+    red_strategy: BFSExfiltration
+    detector_config: decoy_detector.yaml
+    blue_policy: decoy_heavy
+
+  - run_id: sc50_DFSImpact
+    seed: 410000
+    network_config: 50-host-network.yaml
+    num_steps: 170
+    max_decoys: 17
+    slots_per_zone: 17
+    control_k: 15
+    strategy_family: dfs
+    red_strategy: DFSImpact
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  - run_id: sc50_BruteForce
+    seed: 420000
+    network_config: 50-host-network.yaml
+    num_steps: 170
+    max_decoys: 17
+    slots_per_zone: 17
+    control_k: 15
+    strategy_family: other
+    red_strategy: BruteForce
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  - run_id: sc50_Inactive
+    seed: 430000
+    network_config: 50-host-network.yaml
+    num_steps: 170
+    max_decoys: 17
+    slots_per_zone: 17
+    control_k: 15
+    strategy_family: other
+    red_agent_class: InactiveRedAgent
+    red_strategy: ServerDowntime      # unused, still required by from_yaml
+    detector_config: perfect_detector.yaml
+    blue_policy: inactive
+
+  # ======================= N = 100 (7 subnets, 15 actions) ==================
+  - run_id: sc100_ServerDowntime
+    seed: 440000
+    network_config: 100-host-network.yaml
+    num_steps: 335
+    max_decoys: 33
+    slots_per_zone: 33
+    control_k: 31
+    strategy_family: other
+    red_strategy: ServerDowntime
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  - run_id: sc100_BFSServerDowntime
+    seed: 450000
+    network_config: 100-host-network.yaml
+    num_steps: 335
+    max_decoys: 33
+    slots_per_zone: 33
+    control_k: 31
+    strategy_family: bfs
+    red_strategy: BFSServerDowntime
+    detector_config: perfect_detector.yaml
+    blue_policy: late_decoy
+
+  - run_id: sc100_Exfiltration
+    seed: 460000
+    network_config: 100-host-network.yaml
+    num_steps: 335
+    max_decoys: 33
+    slots_per_zone: 33
+    control_k: 31
+    strategy_family: other
+    red_strategy: Exfiltration
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  - run_id: sc100_BFSExfiltration
+    seed: 470000
+    network_config: 100-host-network.yaml
+    num_steps: 335
+    max_decoys: 33
+    slots_per_zone: 33
+    control_k: 31
+    strategy_family: bfs
+    red_strategy: BFSExfiltration
+    detector_config: decoy_detector.yaml
+    blue_policy: decoy_heavy
+
+  - run_id: sc100_DFSImpact
+    seed: 480000
+    network_config: 100-host-network.yaml
+    num_steps: 335
+    max_decoys: 33
+    slots_per_zone: 33
+    control_k: 31
+    strategy_family: dfs
+    red_strategy: DFSImpact
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  - run_id: sc100_BruteForce
+    seed: 490000
+    network_config: 100-host-network.yaml
+    num_steps: 335
+    max_decoys: 33
+    slots_per_zone: 33
+    control_k: 31
+    strategy_family: other
+    red_strategy: BruteForce
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  - run_id: sc100_Inactive
+    seed: 500000
+    network_config: 100-host-network.yaml
+    num_steps: 335
+    max_decoys: 33
+    slots_per_zone: 33
+    control_k: 31
+    strategy_family: other
+    red_agent_class: InactiveRedAgent
+    red_strategy: ServerDowntime      # unused, still required by from_yaml
+    detector_config: perfect_detector.yaml
+    blue_policy: inactive

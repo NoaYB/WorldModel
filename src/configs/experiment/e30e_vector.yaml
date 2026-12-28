@@ -1,0 +1,31 @@
+# @package _global_
+# OSC reward arm E -- e30n_vector + REWARD AS EVENTS.
+#
+# Measured (eval/osc_cliff.py, 21 runs): the imagined return never goes
+# negative, so the actor trains inside a model in which the -5000 cap does not
+# exist. This arm replaces the scalar reward in imagination with
+#
+#   r_hat = 100 * P(touch) + (-5000) * P(cap)
+#
+# from a binary EventHead (BCE per event). The scalar RewardHead stays as an
+# auxiliary loss so the latent is shaped the same way as the bar; only what the
+# actor optimises changes. Event weights are Cyberwheel's own reward magnitudes.
+defaults:
+  - /experiment/e30n_vector
+  - _self_
+
+run:
+  name: e30e_vector
+  notes: "e30n_vector + EventHead; imagined reward = sum_e w_e P(e)"
+
+worldmodel:
+  recon:
+    state: 1.0
+    reward: 1.0
+    cont: 1.0
+    text: 0.0
+    frame: 0.0
+    events: 1.0
+
+actorcritic:
+  imagined_reward: events

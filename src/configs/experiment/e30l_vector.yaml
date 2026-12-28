@@ -1,0 +1,20 @@
+# @package _global_
+# OSC arm L -- e30n_vector + actor/critic LR DECAY, nothing else.
+#
+# Cosine decay from lr to 0.1x lr over the whole run (lr_anneal 0 = the
+# driver's iterations * train_ratio actor steps). NOT a DreamerV3 default
+# (schedule: const) -- it is an option in its optimiser, adopted here as a
+# GLOBAL change to be applied everywhere if it works, never per attacker.
+# The classic damper for a limit cycle: if the post-crossing swings are an
+# optimiser-scale effect, a shrinking step should shrink them.
+defaults:
+  - /experiment/e30n_vector
+  - _self_
+
+run:
+  name: e30l_vector
+  notes: "e30n_vector + cosine lr decay to 0.1x over the run"
+
+actorcritic:
+  lr_schedule: cosine
+  lr_anneal: 0

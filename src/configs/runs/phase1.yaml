@@ -1,0 +1,124 @@
+# Phase 1 rollout sweep -- larger, and with FRESH SEEDS.
+#
+# Same six red strategies as Phase 0 (all of them are already exercised; there
+# are no unused ones in cyberwheel/red_agents/strategies/). What changes:
+#
+#   1. SCALE. Target ~100k transitions, up from 8,250. A pixel decoder and an
+#      RSSM both need far more than Phase 0's data.
+#
+#   2. FRESH SEEDS. Phase 0 used bases 1000..9500 and, with 20-100 episodes per
+#      run, occupies roughly seeds 1000-9599. Phase 1 starts at 100000 with
+#      10000 spacing -- clear of Phase 0, and wide enough that runs of several
+#      hundred episodes cannot collide with each other (Phase 0's 1000-spacing
+#      would have, above ~200 episodes/run).
+#      Reusing Phase-0 seeds would make this dataset partly a RE-DRAW of the
+#      episodes the 71.04% was measured on, quietly contaminating any comparison
+#      between phases. `observability.assert_seeds_fresh` checks this BEFORE
+#      simulating, not after.
+#
+#   3. STRATEGY FAMILY TAGS. `strategy_family` makes the cross-strategy split
+#      (gate G4) declarative: train on dfs, hold out bfs. Same goals, same
+#      topology, same detectors -- only the traversal order differs, so it
+#      isolates whether the model learned topology-conditioned movement or just
+#      memorised one attacker's habits.
+
+defaults:
+  network_config: 15-host-network.yaml
+  num_steps: 50
+  num_episodes: 200
+  max_decoys: 5             # must be <= slots_per_zone in the adapter
+  valid_targets: servers
+  target_channels: ["true"]
+
+runs:
+  # ---- ServerDowntime -----------------------------------------------------
+  - run_id: p1_sd_perfect_random
+    seed: 100000
+    strategy_family: other
+    red_strategy: ServerDowntime
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  - run_id: p1_sd_nids_decoyheavy
+    seed: 110000
+    strategy_family: other
+    red_strategy: ServerDowntime
+    detector_config: nids.yaml
+    blue_policy: decoy_heavy
+
+  - run_id: p1_sd_25host_perfect
+    seed: 120000
+    strategy_family: other
+    network_config: 25-host-network.yaml
+    red_strategy: ServerDowntime
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  # ---- DFS: the TRAIN side of the cross-strategy split --------------------
+  # MEASURED: DFSImpact exhausts its target pool after ~5 steps (it impacts its
+  # entry host, finds unimpacted_hosts empty, and dfs_impact.py raises on
+  # random.choice([])). rollout.py treats that as terminal, so these episodes
+  # are ~5 steps rather than 50 -- hence 10x the episodes for a comparable
+  # transition count. Those transitions are disproportionately CHANGED ones,
+  # which is exactly what the gate metric needs.
+  - run_id: p1_dfs_perfect_random
+    seed: 130000
+    strategy_family: dfs
+    red_strategy: DFSImpact
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+    num_episodes: 2000
+
+  - run_id: p1_dfs_hids_decoyheavy
+    seed: 140000
+    strategy_family: dfs
+    red_strategy: DFSImpact
+    detector_config: hids.yaml
+    blue_policy: decoy_heavy
+    num_episodes: 2000
+
+  # ---- BFS: the HELD-OUT side (gate G4) ----------------------------------
+  - run_id: p1_bfssd_perfect_late
+    seed: 150000
+    strategy_family: bfs
+    red_strategy: BFSServerDowntime
+    detector_config: perfect_detector.yaml
+    blue_policy: late_decoy
+
+  # decoy_detector raises alerts ONLY for actions against decoys, so this run
+  # has a near-silent observable channel unless blue's decoys are actually hit.
+  - run_id: p1_bfsexfil_decoydet_heavy
+    seed: 160000
+    strategy_family: bfs
+    red_strategy: BFSExfiltration
+    detector_config: decoy_detector.yaml
+    blue_policy: decoy_heavy
+
+  # ---- other goals --------------------------------------------------------
+  - run_id: p1_exfil_perfect_random
+    seed: 170000
+    strategy_family: other
+    red_strategy: Exfiltration
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  - run_id: p1_brute_perfect_random
+    seed: 180000
+    strategy_family: other
+    red_strategy: BruteForce
+    detector_config: perfect_detector.yaml
+    blue_policy: random_legal
+
+  # ---- CONTROL: red does nothing -----------------------------------------
+  # Every transition should be unchanged. If this scores above 0.0% changed
+  # accuracy, state extraction is picking up something that is not red activity
+  # and the headline metric is wrong. It caught nothing in Phase 0, which is
+  # exactly why it is worth keeping.
+  - run_id: p1_inactive_control
+    seed: 190000
+    strategy_family: other
+    red_agent_class: InactiveRedAgent
+    red_strategy: ServerDowntime      # unused, still required by from_yaml
+    detector_config: perfect_detector.yaml
+    blue_policy: inactive
+    num_episodes: 50

@@ -1,0 +1,205 @@
+diff --git a/cyberwheel/red_agents/strategies/bfs_exfiltration.py b/cyberwheel/red_agents/strategies/bfs_exfiltration.py
+index 3f2b6ce..8afb81d 100644
+--- a/cyberwheel/red_agents/strategies/bfs_exfiltration.py
++++ b/cyberwheel/red_agents/strategies/bfs_exfiltration.py
+@@ -13,13 +13,38 @@ class BFSExfiltration(RedStrategy):
+         It should continue impacting the current host if: it is Unknown or if it is the Target. Otherwise it should move to another host.
+         It should prioritize attacking other Servers that are unimpacted in its view. Then it should prioritize Unknown hosts in its view.
+         """
++        # [CyberWorld PATCH] Prune stale names before indexing.
++        #
++        # UPSTREAM BUG: this method used to do
++        #     agent_obj.network.hosts[agent_obj.unknowns.data_list[0]]
++        # with no membership check, and raised
++        #     KeyError: '3b9879a4260e4535ad3cdc4b0784a417'
++        # (a decoy UUID) partway through PPO training on g5_parity_bfsexfil.
++        #
++        # A removed decoy leaves `network.hosts` but stays in red's `unknowns`:
++        # art_agent.handle_network_change() pops only ONE stale name per step,
++        # so removals outpace the cleanup and names linger. Scripted blue
++        # policies that never call remove_decoy never trigger it; a LEARNING
++        # blue agent explores remove_decoy and kills the worker.
++        #
++        # Exfiltration (exfiltration.py:30-38) and BFSServerDowntime
++        # (bfs_server_downtime.py) already guard exactly this way. This restores
++        # parity WITHOUT changing BFS semantics: the pool is still consumed
++        # deterministically from the front (data_list[0]), not at random.
+         current_host_type = agent_obj.history.hosts[agent_obj.current_host.name].type
+         target_host = agent_obj.current_host
+         if (
+             current_host_type == "Unknown"
+             or agent_obj.history.hosts[agent_obj.current_host.name].is_leader
+         ):
+-            target_host = agent_obj.current_host
+-        elif len(agent_obj.unknowns) > 0:
+-            target_host = agent_obj.network.hosts[agent_obj.unknowns.data_list[0]]
+-        return target_host
+\ No newline at end of file
++            return agent_obj.current_host
++
++        pool = agent_obj.unknowns
++        found = None
++        while found is None and len(pool) > 0:
++            name = pool.data_list[0]                      # O(1), BFS order
++            if name in agent_obj.network.hosts:
++                found = agent_obj.network.hosts[name]
++            else:
++                pool.remove(name)                         # stale: drop and retry
++        return found if found is not None else target_host
+diff --git a/cyberwheel/red_agents/strategies/bfs_server_downtime.py b/cyberwheel/red_agents/strategies/bfs_server_downtime.py
+index 0b34f5e..8e67aa9 100644
+--- a/cyberwheel/red_agents/strategies/bfs_server_downtime.py
++++ b/cyberwheel/red_agents/strategies/bfs_server_downtime.py
+@@ -17,18 +17,42 @@ class BFSServerDowntime(RedStrategy):
+         If there are no unimpacted Servers or Unknown hosts in its view, it has succeeded. Maybe give this a very large cost to signify failure on the blue agent side.
+         """
+ 
++        # [CyberWorld PATCH] Prune stale names before indexing.
++        #
++        # UPSTREAM BUG: this method used to do
++        #     agent_obj.network.hosts[agent_obj.unimpacted_servers.data_list[0]]
++        # with no membership check, and raised KeyError on a decoy UUID.
++        #
++        # Decoys enter `unimpacted_servers` because they look like servers to
++        # red. When blue REMOVES a decoy it leaves `network.hosts`, but red's
++        # pool still holds the name, so the very next select_target crashes the
++        # worker. Scripted blue policies that never remove decoys
++        # (deploy_then_stop, late_decoy) never trigger it, which is why 3.2M
++        # steps of ServerDowntime PPO ran clean -- and why a LEARNING blue agent,
++        # which explores remove_decoy, dies within a few updates.
++        #
++        # ServerDowntime (server_downtime.py:34-42) already guards exactly this
++        # way; BFSServerDowntime simply never got the guard. This restores
++        # parity WITHOUT changing BFS semantics: the pool is still consumed
++        # deterministically from the front (data_list[0]), not at random.
+         target_host = agent_obj.current_host
+         if (
+             current_host_type == "Unknown"
+             or agent_obj.current_host.name in agent_obj.unimpacted_servers
+         ):
+-            target_host = agent_obj.current_host
++            return agent_obj.current_host
+         elif len(agent_obj.unimpacted_servers) > 0:
+-            target_host = agent_obj.network.hosts[
+-                agent_obj.unimpacted_servers.data_list[0]
+-            ]  # O(1)
++            pool = agent_obj.unimpacted_servers
+         elif len(agent_obj.unknowns) > 0:
+-            target_host = agent_obj.network.hosts[
+-                agent_obj.unknowns.data_list[0]
+-            ]  # O(1)
+-        return target_host
+\ No newline at end of file
++            pool = agent_obj.unknowns
++        else:
++            return agent_obj.current_host
++
++        found = None
++        while found is None and len(pool) > 0:
++            name = pool.data_list[0]                      # O(1), BFS order
++            if name in agent_obj.network.hosts:
++                found = agent_obj.network.hosts[name]
++            else:
++                pool.remove(name)                         # stale: drop and retry
++        return found if found is not None else target_host
+\ No newline at end of file
+diff --git a/cyberwheel/red_agents/strategies/dfs_impact.py b/cyberwheel/red_agents/strategies/dfs_impact.py
+index 73acf3d..b5bbe3f 100644
+--- a/cyberwheel/red_agents/strategies/dfs_impact.py
++++ b/cyberwheel/red_agents/strategies/dfs_impact.py
+@@ -15,9 +15,39 @@ class DFSImpact(RedStrategy):
+         If current host has been impacted: choose a random other unimpacted host
+         Else: Continue attacking current host
+         """
++        # [CyberWorld PATCH] Guard the EMPTY pool and prune stale names.
++        #
++        # UPSTREAM BUG: this method used to do
++        #     agent_obj.network.hosts[agent_obj.unimpacted_hosts.get_random()]
++        # unconditionally, and raised
++        #     IndexError: list index out of range
++        # from random.choice([]) in HybridSetList.get_random(). DFS impacts every
++        # host it reaches, so on a 15-host network `unimpacted_hosts` genuinely
++        # DRAINS TO EMPTY before the episode horizon -- there is nothing left to
++        # move to. Every parallel worker hits it, which is why the whole PPO run
++        # died. This is a different failure from the decoy-UUID KeyError; both
++        # can fire in the same episode, so both are handled here.
++        #
++        # Stale names: a removed decoy leaves `network.hosts` but stays in red's
++        # pool (art_agent.handle_network_change() pops only one per step), so an
++        # unguarded lookup also KeyErrors. Same guard as exfiltration.py:30-38.
++        #
++        # Semantics preserved: still a RANDOM pick over unimpacted hosts (DFS's
++        # defining behavior). Falling back to current_host when the pool is empty
++        # is a no-op re-attack, which run_action() already clamps to the last
++        # killchain step and marks unsuccessful for repeat Impacts.
+         if (
+             agent_obj.history.hosts[agent_obj.current_host.name].last_step
+-            == len(agent_obj.killchain) - 1
++            != len(agent_obj.killchain) - 1
+         ):
+-            return agent_obj.network.hosts[agent_obj.unimpacted_hosts.get_random()]
+-        return agent_obj.current_host
++            return agent_obj.current_host
++
++        pool = agent_obj.unimpacted_hosts
++        found = None
++        while found is None and len(pool) > 0:
++            name = pool.get_random()                      # random: DFS semantics
++            if name in agent_obj.network.hosts:
++                found = agent_obj.network.hosts[name]
++            else:
++                pool.remove(name)                         # stale: drop and retry
++        return found if found is not None else agent_obj.current_host
+diff --git a/cyberwheel/runners/rl_handler.py b/cyberwheel/runners/rl_handler.py
+index 05ad0c3..2e3c32c 100644
+--- a/cyberwheel/runners/rl_handler.py
++++ b/cyberwheel/runners/rl_handler.py
+@@ -91,9 +91,47 @@ class RLHandler:
+ 
+         for agent in self.agents:
+             self.agents[agent]["next_obs"] = torch.Tensor(obs[agent]).to(self.device)
+-            self.agents[agent]["rewards"][step] = torch.tensor(info[f"{agent}_reward"]).to(self.device).view(-1)
++            self.agents[agent]["rewards"][step] = torch.tensor(
++                self._agent_rewards(info, agent)).to(self.device).view(-1)
+ 
+         self.next_done = torch.Tensor(done).to(self.device)
++
++    def _agent_rewards(self, info: dict, agent: str):
++        """Per-env reward for `agent`, surviving gymnasium's autoreset.
++
++        PATCHED BY CyberWorld -- upstream read `info[f"{agent}_reward"]` directly
++        and raised KeyError on the last step of every rollout.
++
++        Cyberwheel sets `done` at `current_step == max_steps - 1`
++        (cyberwheel_rl.py:119) with `max_steps = args.num_steps`
++        (cyberwheel.py:34), and the rollout loop is `range(0, args.num_steps)`
++        (rl_trainer.py:263) -- the SAME number. So the final step of every
++        rollout is always an episode boundary. On that step gymnasium's vector
++        env replaces the step info with the RESET info
++        (sync_vector_env.py:153-155), and CyberwheelRL.reset returns `{}`, so the
++        reward key is simply gone and update 1 dies.
++
++        The reward is not lost, only moved: gymnasium stashes the terminal step's
++        info in `final_info`. This reads it from there when it is missing, and
++        handles the mixed case (some envs done, some not) via the `_key` mask
++        gymnasium writes alongside each aggregated key.
++        """
++        key = f"{agent}_reward"
++        vals, mask = info.get(key), info.get(f"_{key}")
++        final = info.get("final_info")
++        out = []
++        for i in range(self.args.num_envs):
++            if vals is not None and (mask is None or mask[i]):
++                out.append(vals[i])
++                continue
++            fi = final[i] if final is not None and i < len(final) else None
++            if fi is None or key not in fi:
++                raise KeyError(
++                    f"{key!r} missing from both step info and final_info for env "
++                    f"{i}; info keys={sorted(info)}"
++                )
++            out.append(fi[key])
++        return out
+     
+     def log_stuff(self, writer, episodic_runtime, episodic_processing_time):
+         output_str = f"global_step={self.global_step}"

@@ -1,0 +1,27 @@
+# @package _global_
+# FINAL recipe, vector arm: e30n_vector (retnorm) + the two OSC mechanisms that
+# helped on 3 seeds + DreamerV3's stock lr warmup.
+#
+#   reward_balance   rare reward steps (|r| >= 50) carry half the batch's loss
+#                    mass -> the -5000 cap exists in imagination (OSC arm G:
+#                    post-crossing median 1063 vs 343, %above 49 vs 24)
+#   lr_schedule      cosine decay to 0.1x over the run (OSC arm L: late sd 6x lower)
+#   lr_warmup        1000 actor steps, DreamerV3 `opt.warmup`
+#
+# Left OFF, measured no gain or worse: traj_weight, slowreg, grad_clip 10,
+# event head, hybrid head.
+defaults:
+  - /experiment/e30n_vector
+  - _self_
+
+run:
+  name: ez_vector
+  notes: "FINAL recipe: e30n + reward_balance + cosine lr decay + lr warmup 1000"
+
+worldmodel:
+  reward_balance: true
+
+actorcritic:
+  lr_schedule: cosine
+  lr_anneal: 0
+  lr_warmup: 1000

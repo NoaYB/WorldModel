@@ -1,0 +1,17 @@
+# @package _global_
+# FINAL recipe, graph arm. Same three keys as ez_vector on top of e30n_graph.
+defaults:
+  - /experiment/e30n_graph
+  - _self_
+
+run:
+  name: ez_graph
+  notes: "FINAL recipe: e30n_graph + reward_balance + cosine lr decay + lr warmup 1000"
+
+worldmodel:
+  reward_balance: true
+
+actorcritic:
+  lr_schedule: cosine
+  lr_anneal: 0
+  lr_warmup: 1000

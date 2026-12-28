@@ -1,0 +1,38 @@
+# @package _global_
+# RETNORM arm -- e30_vector with DreamerV3's percentile return normalisation.
+#
+# IDENTICAL to e30_vector in every other respect: same modalities, same recon
+# weights, same RSSM dims, same batch size, same seed. The ONLY difference is
+# how the advantage is scaled, so an A/B against the finished e30_vector cells
+# isolates exactly one variable.
+#
+# WHAT IT CHANGES, and why the change is not cosmetic:
+#
+#   before  adv = (adv - adv.mean()) / (adv.std() + 1e-8)
+#   after   adv = (ret - value) / max(1.0, EMA(p95) - EMA(p5))
+#
+# The old divisor is computed from ONE imagined batch. With rewards of +100
+# against a -5000 cap-violation cliff, a batch with no violation has a near-zero
+# std -- and the 1e-8 floor is many orders of magnitude too small to stop that
+# amplifying float noise into an O(1) pseudo-gradient. A batch with one
+# violation has a huge std and squashes everything else to zero. The normaliser
+# therefore oscillates on its own, independent of the policy, which is what the
+# EXP_0830 curves show: a FLAT envelope with a rising mean rather than a
+# narrowing one.
+defaults:
+  - /experiment/e30_vector
+  - _self_
+
+run:
+  name: e30n_vector
+  notes: "e30_vector + DreamerV3 percentile return normalisation"
+
+actorcritic:
+  return_norm: percentile_ema
+  retnorm_rate: 0.01      # DreamerV3 default
+  retnorm_limit: 1.0      # the floor the old 1e-8 was standing in for
+  # grad_clip DELIBERATELY LEFT AT THE DEFAULT (100.0). It is a second suspect --
+  # at 100 a 512-wide 2-layer MLP is effectively unclipped, so a spike that
+  # survives normalisation still lands whole -- but changing both at once would
+  # make the A/B uninterpretable. If return_norm alone does not settle the
+  # curves, `e30n_clip` is the next arm, not a second edit to this one.
