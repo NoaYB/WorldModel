@@ -1,0 +1,160 @@
+{
+  "scope": "development_learning_curve_not_confirmatory",
+  "training_seeds": [
+    910101
+  ],
+  "evaluation_seed": 920101,
+  "evaluation_episodes_per_checkpoint": 1,
+  "steps_per_episode": 4,
+  "budgets": [
+    8
+  ],
+  "prefill_episodes": 1,
+  "threshold": 0.35,
+  "consecutive_checkpoints": 2,
+  "world_model_size": "compact",
+  "world_model_device": "cpu",
+  "world_model_imagination_horizon": 2,
+  "world_model_multistep_transition_weight": 0.0,
+  "world_model_multistep_transition_horizon": 5,
+  "world_model_use_swept_discovery": false,
+  "world_model_swept_discovery_min_probability": 0.0,
+  "world_model_success_trajectory_updates": false,
+  "world_model_actor_updates_per_episode": 1,
+  "world_model_discovery_threshold": 0.5,
+  "world_model_movement_threshold": 0.95,
+  "semantic_actions": false,
+  "runs": [
+    {
+      "training_seed": 910101,
+      "world_model": [
+        {
+          "environment_steps": 8,
+          "checkpoint": "RQ1/experiment_1_15_hosts/integration_smoke_after_agents_refactor_20261228/world_model_910101_8.pt",
+          "training_escalations": 0,
+          "evaluation_episodes": 1,
+          "evaluation_escalations": 0,
+          "escalation_rate": 0.0,
+          "blue_deploy_selected": 0,
+          "blue_deploy_succeeded": 0,
+          "evaluation": {
+            "checkpoint": "RQ1/experiment_1_15_hosts/integration_smoke_after_agents_refactor_20261228/world_model_910101_8.pt",
+            "reward_mode": "first_escalation",
+            "policy_mode": "actor",
+            "episodes": [
+              {
+                "seed": 920101,
+                "steps": 4,
+                "return": 0.0,
+                "action_kind_counts": {
+                  "nothing": 1,
+                  "1": 1,
+                  "4": 2
+                },
+                "task_success": false,
+                "escalation_observed": false,
+                "escalated_hosts": [],
+                "first_escalation_step": null,
+                "blue_responses": 0,
+                "blue_actions": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "blue_deployments": [],
+                "blue_deploy_successes": 0
+              }
+            ],
+            "escalation_episodes": 0
+          }
+        }
+      ],
+      "gnn_ppo": [
+        {
+          "environment_steps": 8,
+          "checkpoint": "RQ1/experiment_1_15_hosts/integration_smoke_after_agents_refactor_20261228/gnn_ppo_910101_8.pt",
+          "training_escalations": 0,
+          "evaluation_episodes": 1,
+          "evaluation_escalations": 0,
+          "escalation_rate": 0.0,
+          "blue_deploy_selected": 1,
+          "blue_deploy_succeeded": 1,
+          "evaluation": {
+            "checkpoint": "RQ1/experiment_1_15_hosts/integration_smoke_after_agents_refactor_20261228/gnn_ppo_910101_8.pt",
+            "episodes": [
+              {
+                "seed": 920101,
+                "steps": 4,
+                "return": 0.0,
+                "task_success": false,
+                "escalation_observed": false,
+                "escalated_hosts": [],
+                "first_escalation_step": null,
+                "blue_responses": 1,
+                "blue_actions": [
+                  0,
+                  0,
+                  1,
+                  0
+                ],
+                "blue_deployments": [
+                  {
+                    "step": 3,
+                    "success": true,
+                    "decoy_id": "b05814b520bd48719ce2d02247acc83d",
+                    "target": "dmz_subnet",
+                    "present_after_blue_action": true
+                  }
+                ],
+                "blue_deploy_successes": 1
+              }
+            ],
+            "escalation_episodes": 0
+          }
+        }
+      ],
+      "ppo": [
+        {
+          "environment_steps": 8,
+          "checkpoint": "RQ1/experiment_1_15_hosts/integration_smoke_after_agents_refactor_20261228/ppo_910101_8.pt",
+          "training_escalations": 0,
+          "evaluation_episodes": 1,
+          "evaluation_escalations": 0,
+          "escalation_rate": 0.0,
+          "blue_deploy_selected": 0,
+          "blue_deploy_succeeded": 0,
+          "evaluation": {
+            "checkpoint": "RQ1/experiment_1_15_hosts/integration_smoke_after_agents_refactor_20261228/ppo_910101_8.pt",
+            "episodes": [
+              {
+                "seed": 920101,
+                "steps": 4,
+                "return": 0.0,
+                "task_success": false,
+                "escalation_observed": false,
+                "escalated_hosts": [],
+                "first_escalation_step": null,
+                "blue_responses": 0,
+                "blue_actions": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "blue_deployments": [],
+                "blue_deploy_successes": 0
+              }
+            ],
+            "escalation_episodes": 0
+          }
+        }
+      ],
+      "first_sustained_crossing": {
+        "world_model": null,
+        "gnn_ppo": null,
+        "ppo": null
+      }
+    }
+  ]
+}

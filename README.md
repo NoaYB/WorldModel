@@ -25,3 +25,13 @@ The simulator itself is [ORNL CyberWheel](https://github.com/ORNL/cyberwheel) at
 [`outputs/rq1_fresh_seed_validation_20261225/`](outputs/rq1_fresh_seed_validation_20261225/) contains the 15-host report, analysis, provenance manifest, spreadsheet, and a historical source snapshot. Large `.pt` checkpoints and local Python environments remain on the cluster and are omitted from Git. The provenance manifest records their hashes and original paths. The experiment's primary outcome is observed privilege escalation on **any host**, not necessarily on the target server. This 15-host study does not establish scaling to larger networks.
 
 The full `paper`-size validation needs a CUDA GPU. A short CPU integration run after the code reorganization verified that all three attackers train, save checkpoints, and evaluate through CyberWheel with the scripted defender; see [`RQ1/experiment_1_15_hosts/`](RQ1/experiment_1_15_hosts/). Its tiny budget is only a functionality check.
+
+## Research and experiment registry
+
+| Research question / experiment | Current state | Documentation |
+| --- | --- | --- |
+| RQ1, Experiment 1: three Red agents versus scripted Blue, 15 hosts | Development and fresh-seed validation complete; full post-refactor GPU rerun pending | [`RQ1/EXPERIMENT_RECORD_EN.md`](RQ1/EXPERIMENT_RECORD_EN.md), [`RQ1/experiment_1_15_hosts/README.md`](RQ1/experiment_1_15_hosts/README.md) |
+| RQ1 network-size scaling | Not yet run beyond 15 hosts | [`RQ1/README.md`](RQ1/README.md) |
+| Further research questions | No experiment registered yet | Add each question and run here when defined |
+
+The original project's Blue-defender experiment scripts remain under `scripts/` and `src/`; they are contextual baseline code and are **not** results of our Red-agent RQ1 study. The old README describing them is preserved in [`docs/LOCAL_CYBERWORLD_BASELINE_README.md`](docs/LOCAL_CYBERWORLD_BASELINE_README.md).
